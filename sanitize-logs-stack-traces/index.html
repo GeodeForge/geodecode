@@ -60,6 +60,7 @@ nav a:hover{color:var(--ink)}
 label.field{display:block;font-weight:600;font-size:13px;margin:0 0 5px;color:#fff}
 .pick{display:inline-block;border:1px solid var(--line);background:var(--btn);border-color:var(--btn);color:#fff;border-radius:9px;padding:9px 14px;cursor:pointer}
 .pick:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.dropping{outline:2px dashed var(--ink);outline-offset:2px}
 #folder label.opt,#contactsWrap label.opt{display:inline-flex;gap:7px;align-items:center;font-size:13.5px;color:var(--muted);cursor:pointer}
 #folderNotes{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:13px}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
@@ -159,8 +160,8 @@ footer a{color:var(--muted)}
     <div class="gen">
       <div class="pane">
         <label class="field" for="input">Paste your artifact</label>
-        <p class="hint">Code, a log, a stack trace, a config dump.</p>
-        <textarea id="input" spellcheck="false" placeholder="paste here…"></textarea>
+        <p class="hint">Code, a log, a stack trace, a config dump. Or drop a text file here.</p>
+        <textarea id="input" spellcheck="false" placeholder="paste here, or drop a text file…"></textarea>
         <label class="field" for="denylist" style="margin-top:14px">Remove these — one per line</label>
         <p class="hint">Removed provably, every occurrence. This is the claim the receipt stands behind.</p>
         <p class="hint">It also finds what you listed when it is written another way: different capitals or accents, hidden characters, encoded spaces such as %20, a phone number in another format, or tucked inside base64.</p>
@@ -168,7 +169,7 @@ footer a{color:var(--muted)}
         <div class="row">
           <label class="pick">Add names from a contacts file<input type="file" id="contactsInput" class="vh" accept=".vcf,.vcard,.csv,.tsv,.txt"></label>
         </div>
-        <p class="hint">Reads a contacts file (.vcf) or a spreadsheet saved as CSV, here in your browser, and adds each person&rsquo;s names, emails, phone numbers, companies and street addresses to the list. Each family name can go on the list on its own too, so &ldquo;Mr Roe&rdquo; is found as well as &ldquo;Jane Roe&rdquo;. Notes, birthdays and photos are not read.</p>
+        <p class="hint">Reads a contacts file (.vcf) or a spreadsheet saved as CSV, here in your browser, and adds each person&rsquo;s names, emails, phone numbers, companies and street addresses to the list. Each family name can go on the list on its own too, so &ldquo;Mr Roe&rdquo; is found as well as &ldquo;Jane Roe&rdquo;. Notes, birthdays and photos are not read. You can also drop the file on the list above.</p>
         <div id="contactsWrap" style="display:none">
           <p class="stat" id="contactsStat" role="status"></p>
           <div class="row" id="contactsChoices">
@@ -250,7 +251,7 @@ footer a{color:var(--muted)}
     <h2>Verify any text against the ruleset</h2>
     <p class="hint">The same scan the receipt runs, on its own. Paste anything and see what the ruleset still finds — zero means it flags nothing in that text, a floor, not a guarantee. Shown against your own text, never a scoreboard about anyone else.</p>
     <label class="vh" for="verifyInput">Text to scan</label>
-    <textarea id="verifyInput" spellcheck="false" placeholder="paste any text to scan…"></textarea>
+    <textarea id="verifyInput" spellcheck="false" placeholder="paste any text to scan, or drop a text file…"></textarea>
     <div class="row"><button id="verifyBtn">Scan</button><span class="stat" id="verifyStat" role="status"></span></div>
     <div class="pane" id="verifyWrap" style="display:none;margin-top:10px">
       <table id="verifyTable"><thead><tr><th>Line</th><th>Kind</th><th>Tier</th><th>Matched text (stays on this device)</th></tr></thead><tbody id="verifyBody"></tbody></table>
@@ -259,7 +260,7 @@ footer a{color:var(--muted)}
 
   <section id="folder">
     <h2>Scan a whole folder</h2>
-    <p class="hint">Pick a folder and GeodeCode reads every file in it, here in your browser, and lists each line that looks like a key, token, password or other secret. Your browser may say it will &ldquo;upload&rdquo; the files: that is its standard wording for letting this page read them. This page cannot send anything anywhere, so nothing leaves your device.</p>
+    <p class="hint">Pick a folder, or drop one here, and GeodeCode reads every file in it, here in your browser, and lists each line that looks like a key, token, password or other secret. Your browser may say it will &ldquo;upload&rdquo; the files: that is its standard wording for letting this page read them. This page cannot send anything anywhere, so nothing leaves your device.</p>
     <div class="row">
       <label class="pick">Choose a folder<input type="file" id="folderInput" class="vh" webkitdirectory multiple></label>
       <label class="opt"><input type="checkbox" id="folderDeps"> Also read .git and node_modules</label>
@@ -1958,8 +1959,7 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = API; }
 
   var contactsRead=null;
   function contactsPreview(list){ return list.slice(0,6).join(", ")+(list.length>6?", and "+(list.length-6)+" more":""); }
-  $("contactsInput").addEventListener("change", function(){
-    var f=this.files&&this.files[0], input=this;
+  function contactsFile(f, input){
     contactsRead=null; $("contactsWrap").style.display="block"; $("contactsChoices").style.display="none"; $("contactsAdd").style.display="none";
     if(!f){ $("contactsStat").textContent=""; return; }
     if(!LF){ $("contactsStat").textContent="This browser could not run the contacts reader."; return; }
@@ -1984,7 +1984,8 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = API; }
       $("contactsAdd").style.display=all.length?"":"none";
     };
     rd.readAsArrayBuffer(f);
-  });
+  }
+  $("contactsInput").addEventListener("change", function(){ contactsFile(this.files&&this.files[0], this); });
   $("contactsAdd").addEventListener("click", function(){
     if(!contactsRead) return;
     var useFam=$("contactsFamily").checked, useShort=$("contactsShort").checked;
@@ -2055,7 +2056,7 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = API; }
     return crypto.subtle.digest("SHA-256", bytes).then(hex, function(){ return null; });
   }
   function relPathOf(f){
-    var p=(f.webkitRelativePath||f.name).replace(/\\/g,"/"), k=p.indexOf("/");
+    var p=(f.geodeRel||f.webkitRelativePath||f.name).replace(/\\/g,"/"), k=p.indexOf("/");
     return { top: k>0 ? p.slice(0,k) : "", rel: k>0 ? p.slice(k+1) : p };
   }
   function renderFolder(){
@@ -2075,8 +2076,7 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = API; }
     $("folderReceipt").value = FS.receipt(rep).text;
     $("folderReportD").style.display="block"; $("folderReceiptD").style.display="block";
   }
-  $("folderInput").addEventListener("change", function(){
-    var input=this, files=Array.prototype.slice.call(input.files||[]);
+  function scanFolder(files, input){
     if(!files.length) return;
     var rep=FS.newReport(E, $("folderDeps").checked ? {skipDirs:[]} : {}), i=0, top="";
     folderRep=null;
@@ -2106,10 +2106,67 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = API; }
       }).then(next, function(){ FS.addFile(rep, rp.rel, null, "unreadable"); next(); });
     }
     next();
-  });
+  }
+  $("folderInput").addEventListener("change", function(){ scanFolder(Array.prototype.slice.call(this.files||[]), this); });
   $("folderShow").addEventListener("change", renderFolder);
   $("folderCopy").addEventListener("click", function(){ copyFrom("folderReport","folderCopyStat"); });
   $("folderReceiptCopy").addEventListener("click", function(){ copyFrom("folderReceipt","folderReceiptStat"); });
+
+  function carriesFiles(e){ var ty=e.dataTransfer&&e.dataTransfer.types; return !!ty&&Array.prototype.indexOf.call(ty,"Files")>=0; }
+  function takeDrops(el, take){
+    el.addEventListener("dragover", function(e){ if(!carriesFiles(e)) return; e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect="copy"; el.classList.add("dropping"); });
+    el.addEventListener("dragleave", function(e){ if(!el.contains(e.relatedTarget)) el.classList.remove("dropping"); });
+    el.addEventListener("drop", function(e){ el.classList.remove("dropping"); if(!carriesFiles(e)) return; e.preventDefault(); e.stopPropagation(); take(e.dataTransfer); });
+  }
+  var DROP_TEXT_MAX=FS.newReport(E,{}).options.maxBytes;
+  function textDrop(id, statId){
+    takeDrops($(id), function(dt){
+      var f=dt.files&&dt.files[0], many=dt.files?dt.files.length:0;
+      if(!f) return;
+      if(f.size>DROP_TEXT_MAX){ $(statId).textContent=f.name+" is too large to read here."; return; }
+      f.arrayBuffer().then(function(buf){
+        var b=new Uint8Array(buf), n=Math.min(b.length,8000);
+        for(var i=0;i<n;i++) if(b[i]===0){ $(statId).textContent=f.name+" is not text, so it was not read."; return; }
+        $(id).value=new TextDecoder("utf-8").decode(b);
+        $(statId).textContent="Read "+f.name+(many>1?", the first of the "+many+" files dropped":"")+".";
+      }, function(){ $(statId).textContent=f.name+" could not be read."; });
+    });
+  }
+  textDrop("input","removedStat");
+  textDrop("verifyInput","verifyStat");
+  takeDrops($("denylist"), function(dt){ var f=dt.files&&dt.files[0]; if(f) contactsFile(f, $("contactsInput")); });
+  takeDrops($("contactsInput").parentNode, function(dt){ var f=dt.files&&dt.files[0]; if(f) contactsFile(f, $("contactsInput")); });
+  function walkEntry(entry, prefix, acc){
+    if(entry.isFile) return new Promise(function(done){
+      entry.file(function(f){ f.geodeRel=prefix+entry.name; acc.push(f); done(); },
+        function(){ acc.push({ geodeRel:prefix+entry.name, name:entry.name, size:0, arrayBuffer:function(){ return Promise.reject(new Error("unreadable")); } }); done(); });
+    });
+    if(!entry.isDirectory) return Promise.resolve();
+    var rd=entry.createReader(), kids=[];
+    return new Promise(function(done){
+      (function more(){
+        rd.readEntries(function(batch){
+          if(!batch.length){
+            var k=0;
+            (function each(){ if(k>=kids.length){ done(); return; } walkEntry(kids[k++], prefix+entry.name+"/", acc).then(each); })();
+            return;
+          }
+          kids=kids.concat(Array.prototype.slice.call(batch)); more();
+        }, function(){ done(); });
+      })();
+    });
+  }
+  takeDrops($("folder"), function(dt){
+    var items=dt.items, entries=[];
+    for(var i=0; items&&i<items.length; i++){ var en=items[i].webkitGetAsEntry&&items[i].webkitGetAsEntry(); if(en) entries.push(en); }
+    if(!entries.length){ scanFolder(Array.prototype.slice.call(dt.files||[]), $("folderInput")); return; }
+    var acc=[], k=0;
+    $("folderStat").textContent="Reading what you dropped\u2026";
+    (function each(){
+      if(k>=entries.length){ scanFolder(acc, $("folderInput")); return; }
+      walkEntry(entries[k++], "", acc).then(each);
+    })();
+  });
 
   $("rsver").textContent = "Rule pack "+E.RULESET.name+" "+E.RULESET.version+".";
   window.__geodeBooted = true;
